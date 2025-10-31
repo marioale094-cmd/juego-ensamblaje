@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechBuilder - Ensamblaje de Computadoras</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --accent: #e74c3c;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --gray: #95a5a6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a3a, #2c3e50);
+            color: var(--light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, var(--secondary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--gray);
+            margin-bottom: 20px;
+        }
+
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+            justify-content: center;
+        }
+
+        .components-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            width: 100%;
+            max-width: 300px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .components-panel h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--secondary);
+            font-size: 1.5rem;
+        }
+
+        .component-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .component {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px dashed var(--gray);
+            border-radius: 10px;
+            padding: 12px;
+            cursor: grab;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .component:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            border-color: var(--secondary);
+        }
+
+        .component-icon {
+            width: 30px;
+            height: 30px;
+            background: var(--secondary);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .component.dragging {
+            opacity: 0.7;
+            transform: rotate(5deg);
+        }
+
+        .motherboard-container {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .motherboard-container h2 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: var(--secondary);
+            font-size: 1.5rem;
+        }
+
+        .motherboard-3d {
+            width: 100%;
+            height: 300px;
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            border-radius: 10px;
+            position: relative;
+            margin-bottom: 20px;
+            overflow: hidden;
+            perspective: 1000px;
+            transform-style: preserve-3d;
+            transform: rotateX(15deg) rotateY(-15deg);
+            transition: transform 0.5s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .motherboard-3d:hover {
+            transform: rotateX(10deg) rotateY(-10deg);
+        }
+
+        .slot {
+            position: absolute;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .slot.highlight {
+            border-color: var(--success);
+            background: rgba(46, 204, 113, 0.2);
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        .slot.occupied {
+            border: 2px solid var(--success);
+            background: rgba(46, 204, 113, 0.1);
+        }
+
+        .slot.wrong {
+            border: 2px solid var(--accent);
+            background: rgba(231, 76, 60, 0.1);
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .component-placed {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8rem;
+            text-align: center;
+            border-radius: 3px;
+            background: var(--secondary);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .score, .timer {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .score span, .timer span {
+            color: var(--secondary);
+        }
+
+        .feedback {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-weight: bold;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .feedback.show {
+            opacity: 1;
+        }
+
+        .feedback.success {
+            background: var(--success);
+            color: white;
+        }
+
+        .feedback.error {
+            background: var(--accent);
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            width: 100%;
+            justify-content: center;
+        }
+
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-secondary {
+            background: var(--gray);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .results-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .results-modal.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .results-content {
+            background: linear-gradient(135deg, #34495e, #2c3e50);
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .results-content h2 {
+            margin-bottom: 20px;
+            color: var(--secondary);
+            font-size: 2rem;
+        }
+
+        .results-content p {
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .performance {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .excellent {
+            background: rgba(46, 204, 113, 0.2);
+            color: var(--success);
+        }
+
+        .good {
+            background: rgba(52, 152, 219, 0.2);
+            color: var(--secondary);
+        }
+
+        .average {
+            background: rgba(243, 156, 18, 0.2);
+            color: var(--warning);
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 1000px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .instructions h2 {
+            color: var(--secondary);
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+        }
+
+        .instructions li {
+            margin-bottom: 8px;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .components-panel, .motherboard-container {
+                max-width: 100%;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .motherboard-3d {
+                height: 250px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+            
+            .motherboard-3d {
+                height: 200px;
+            }
+            
+            .component {
+                padding: 8px;
+            }
+            
+            button {
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>TechBuilder</h1>
+        <p class="subtitle">Aprende ensamblando - Domina el hardware de computadoras</p>
+    </header>
+
+    <div class="game-container">
+        <div class="components-panel">
+            <h2>Componentes</h2>
+            <div class="component-list" id="componentList">
+                <!-- Los componentes se generarán dinámicamente con JavaScript -->
+            </div>
+        </div>
+
+        <div class="motherboard-container">
+            <h2>Placa Base</h2>
+            <div class="motherboard-3d" id="motherboard3D">
+                <!-- Los slots se generarán dinámicamente con JavaScript -->
+            </div>
+            <div class="game-info">
+                <div class="score">Puntaje: <span id="scoreValue">0</span></div>
+                <div class="timer">Tiempo: <span id="timerValue">02:00</span></div>
+            </div>
+            <div class="controls">
+                <button class="btn-primary" id="startBtn">Iniciar Juego</button>
+                <button class="btn-secondary" id="resetBtn">Reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <h2>Instrucciones</h2>
+        <ol>
+            <li>Arrastra los componentes de la izquierda hacia la placa base.</li>
+            <li>Coloca cada componente en su ubicación correcta.</li>
+            <li>Obtén puntos por cada colocación correcta.</li>
+            <li>Completa el ensamblaje antes de que se acabe el tiempo.</li>
+            <li>¡Aprende sobre el hardware mientras juegas!</li>
+        </ol>
+    </div>
+
+    <div class="feedback" id="feedback"></div>
+
+    <div class="results-modal" id="resultsModal">
+        <div class="results-content">
+            <h2>¡Juego Terminado!</h2>
+            <p>Tu puntaje final: <span id="finalScore">0</span></p>
+            <p>Componentes correctos: <span id="correctComponents">0</span>/<span id="totalComponents">0</span></p>
+            <div class="performance" id="performanceMessage">¡Excelente trabajo!</div>
+            <button class="btn-primary" id="playAgainBtn">Jugar de Nuevo</button>
+        </div>
+    </div>
+
+    <script>
+        // Componentes del juego con sus propiedades
+        const components = [
+            { id: 'cpu', name: 'Procesador (CPU)', correctSlot: 'cpu-slot', description: 'Cerebro de la computadora, ejecuta instrucciones' },
+            { id: 'ram', name: 'Memoria RAM', correctSlot: 'ram-slot', description: 'Memoria temporal para datos en uso' },
+            { id: 'gpu', name: 'Tarjeta Gráfica (GPU)', correctSlot: 'gpu-slot', description: 'Procesa y renderiza gráficos' },
+            { id: 'hdd', name: 'Disco Duro (HDD)', correctSlot: 'hdd-slot', description: 'Almacenamiento permanente de datos' },
+            { id: 'psu', name: 'Fuente de Poder (PSU)', correctSlot: 'psu-slot', description: 'Proporciona energía a todos los componentes' },
+            { id: 'cooler', name: 'Ventilador CPU', correctSlot: 'cooler-slot', description: 'Enfría el procesador' },
+            { id: 'ssd', name: 'SSD M.2', correctSlot: 'ssd-slot', description: 'Almacenamiento rápido de estado sólido' }
+        ];
+
+        // Slots en la placa base
+        const slots = [
+            { id: 'cpu-slot', name: 'Socket CPU', top: '30%', left: '40%', width: '20%', height: '15%' },
+            { id: 'ram-slot', name: 'Ranura RAM', top: '15%', left: '65%', width: '10%', height: '25%' },
+            { id: 'gpu-slot', name: 'PCIe x16', top: '50%', left: '70%', width: '15%', height: '20%' },
+            { id: 'hdd-slot', name: 'Bahía HDD', top: '70%', left: '20%', width: '25%', height: '10%' },
+            { id: 'psu-slot', name: 'Conector PSU', top: '80%', left: '50%', width: '15%', height: '10%' },
+            { id: 'cooler-slot', name: 'Mount Cooler', top: '25%', left: '40%', width: '22%', height: '18%' },
+            { id: 'ssd-slot', name: 'M.2 Slot', top: '40%', left: '25%', width: '12%', height: '5%' }
+        ];
+
+        // Variables del juego
+        let score = 0;
+        let timeLeft = 120; // 2 minutos en segundos
+        let timerInterval;
+        let gameStarted = false;
+        let placedComponents = {};
+
+        // Elementos DOM
+        const componentList = document.getElementById('componentList');
+        const motherboard3D = document.getElementById('motherboard3D');
+        const scoreValue = document.getElementById('scoreValue');
+        const timerValue = document.getElementById('timerValue');
+        const startBtn = document.getElementById('startBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const feedback = document.getElementById('feedback');
+        const resultsModal = document.getElementById('resultsModal');
+        const finalScore = document.getElementById('finalScore');
+        const correctComponents = document.getElementById('correctComponents');
+        const totalComponents = document.getElementById('totalComponents');
+        const performanceMessage = document.getElementById('performanceMessage');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        // Inicializar el juego
+        function initGame() {
+            // Crear componentes arrastrables
+            components.forEach(component => {
+                const componentElement = document.createElement('div');
+                componentElement.className = 'component';
+                componentElement.id = component.id;
+                componentElement.draggable = true;
+                componentElement.innerHTML = `
+                    <div class="component-icon">${component.name.charAt(0)}</div>
+                    <div>
+                        <div>${component.name}</div>
+                        <small>${component.description}</small>
+                    </div>
+                `;
+                
+                // Eventos de arrastre
+                componentElement.addEventListener('dragstart', handleDragStart);
+                componentElement.addEventListener('dragend', handleDragEnd);
+                
+                componentList.appendChild(componentElement);
+            });
+
+            // Crear slots en la placa base
+            slots.forEach(slot => {
+                const slotElement = document.createElement('div');
+                slotElement.className = 'slot';
+                slotElement.id = slot.id;
+                slotElement.style.top = slot.top;
+                slotElement.style.left = slot.left;
+                slotElement.style.width = slot.width;
+                slotElement.style.height = slot.height;
+                
+                // Eventos para soltar
+                slotElement.addEventListener('dragover', handleDragOver);
+                slotElement.addEventListener('drop', handleDrop);
+                slotElement.addEventListener('dragenter', handleDragEnter);
+                slotElement.addEventListener('dragleave', handleDragLeave);
+                
+                motherboard3D.appendChild(slotElement);
+            });
+
+            // Eventos de botones
+            startBtn.addEventListener('click', startGame);
+            resetBtn.addEventListener('click', resetGame);
+            playAgainBtn.addEventListener('click', resetGame);
+        }
+
+        // Manejar inicio de arrastre
+        function handleDragStart(e) {
+            if (!gameStarted) return;
+            
+            e.dataTransfer.setData('text/plain', e.target.id);
+            e.target.classList.add('dragging');
+            
+            // Resaltar slots válidos
+            const componentId = e.target.id;
+            const component = components.find(c => c.id === componentId);
+            
+            document.querySelectorAll('.slot').forEach(slot => {
+                if (slot.id === component.correctSlot) {
+                    slot.classList.add('highlight');
+                }
+            });
+        }
+
+        // Manejar fin de arrastre
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            
+            // Quitar resaltado de slots
+            document.querySelectorAll('.slot').forEach(slot => {
+                slot.classList.remove('highlight');
+            });
+        }
+
+        // Permitir soltar en el slot
+        function handleDragOver(e) {
+            if (!gameStarted) return;
+            e.preventDefault();
+        }
+
+        // Resaltar slot al entrar
+        function handleDragEnter(e) {
+            if (!gameStarted) return;
+            e.preventDefault();
+            e.target.classList.add('highlight');
+        }
+
+        // Quitar resaltado al salir
+        function handleDragLeave(e) {
+            e.target.classList.remove('highlight');
+        }
+
+        // Manejar soltar componente
+        function handleDrop(e) {
+            if (!gameStarted) return;
+            
+            e.preventDefault();
+            e.target.classList.remove('highlight');
+            
+            const componentId = e.dataTransfer.getData('text/plain');
+            const component = components.find(c => c.id === componentId);
+            const slotId = e.target.id;
+            
+            // Verificar si el componente ya fue colocado
+            if (placedComponents[componentId]) {
+                showFeedback('Este componente ya fue colocado', 'error');
+                return;
+            }
+            
+            // Verificar si la colocación es correcta
+            if (slotId === component.correctSlot) {
+                // Colocación correcta
+                e.target.classList.remove('wrong');
+                e.target.classList.add('occupied');
+                
+                // Crear elemento visual del componente colocado
+                const placedComponent = document.createElement('div');
+                placedComponent.className = 'component-placed';
+                placedComponent.textContent = component.name;
+                e.target.appendChild(placedComponent);
+                
+                // Actualizar estado del juego
+                placedComponents[componentId] = true;
+                score += 10;
+                scoreValue.textContent = score;
+                
+                showFeedback('✅ Correcto! +10 puntos', 'success');
+                
+                // Verificar si el juego está completo
+                checkGameCompletion();
+            } else {
+                // Colocación incorrecta
+                e.target.classList.add('wrong');
+                setTimeout(() => {
+                    e.target.classList.remove('wrong');
+                }, 500);
+                
+                showFeedback('❌ Ubicación incorrecta', 'error');
+            }
+        }
+
+        // Mostrar retroalimentación
+        function showFeedback(message, type) {
+            feedback.textContent = message;
+            feedback.className = `feedback ${type} show`;
+            
+            setTimeout(() => {
+                feedback.classList.remove('show');
+            }, 2000);
+        }
+
+        // Iniciar juego
+        function startGame() {
+            if (gameStarted) return;
+            
+            gameStarted = true;
+            startBtn.disabled = true;
+            
+            // Iniciar temporizador
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+            
+            showFeedback('¡Juego iniciado! Arrastra los componentes a la placa base', 'success');
+        }
+
+        // Actualizar display del temporizador
+        function updateTimerDisplay() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            timerValue.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // Verificar si el juego está completo
+        function checkGameCompletion() {
+            const placedCount = Object.keys(placedComponents).length;
+            
+            if (placedCount === components.length) {
+                // Todos los componentes colocados
+                endGame();
+            }
+        }
+
+        // Terminar juego
+        function endGame() {
+            clearInterval(timerInterval);
+            gameStarted = false;
+            
+            // Calcular resultados
+            const placedCount = Object.keys(placedComponents).length;
+            const total = components.length;
+            
+            // Determinar mensaje de desempeño
+            let performanceClass, performanceText;
+            const percentage = (placedCount / total) * 100;
+            
+            if (percentage >= 90) {
+                performanceClass = 'excellent';
+                performanceText = '¡Excelente! Eres un experto en hardware';
+            } else if (percentage >= 70) {
+                performanceClass = 'good';
+                performanceText = '¡Buen trabajo! Tienes buen conocimiento de hardware';
+            } else if (percentage >= 50) {
+                performanceClass = 'average';
+                performanceText = '¡No está mal! Sigue practicando';
+            } else {
+                performanceClass = 'average';
+                performanceText = '¡Sigue aprendiendo! La práctica hace al maestro';
+            }
+            
+            // Mostrar resultados
+            finalScore.textContent = score;
+            correctComponents.textContent = placedCount;
+            totalComponents.textContent = total;
+            performanceMessage.textContent = performanceText;
+            performanceMessage.className = `performance ${performanceClass}`;
+            
+            resultsModal.classList.add('show');
+        }
+
+        // Reiniciar juego
+        function resetGame() {
+            // Detener temporizador
+            clearInterval(timerInterval);
+            
+            // Reiniciar variables
+            score = 0;
+            timeLeft = 120;
+            gameStarted = false;
+            placedComponents = {};
+            
+            // Actualizar displays
+            scoreValue.textContent = score;
+            updateTimerDisplay();
+            
+            // Limpiar placa base
+            document.querySelectorAll('.slot').forEach(slot => {
+                slot.classList.remove('occupied', 'wrong', 'highlight');
+                // Eliminar componentes colocados
+                while (slot.firstChild) {
+                    slot.removeChild(slot.firstChild);
+                }
+            });
+            
+            // Habilitar botón de inicio
+            startBtn.disabled = false;
+            
+            // Ocultar modal de resultados
+            resultsModal.classList.remove('show');
+            
+            showFeedback('Juego reiniciado. ¡Prepárate para jugar!', 'success');
+        }
+
+        // Inicializar el juego cuando se carga la página
+        window.addEventListener('DOMContentLoaded', initGame);
+    </script>
+</body>
+</html>
